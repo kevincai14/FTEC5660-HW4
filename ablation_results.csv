@@ -135,7 +135,7 @@ stage,id,answerable,kept,hit,answer,correct
 2,q014,True,True,True,Rachel Nyberg,True
 2,q015,True,True,False,NOT_FOUND,False
 2,q016,True,True,False,NOT_FOUND,False
-2,q017,True,True,False,Brightwater Energy Corp.,True
+2,q017,True,True,False,Brightwater Energy,True
 2,q018,True,True,True,75,True
 2,q019,False,True,False,NOT_FOUND,True
 2,q020,True,True,True,716.6,True
@@ -162,7 +162,7 @@ stage,id,answerable,kept,hit,answer,correct
 2,q041,False,True,False,NOT_FOUND,True
 2,q042,True,True,True,William Petrov,True
 2,q043,True,True,True,586.6,True
-2,q044,False,True,False,NOT_FOUND,True
+2,q044,False,True,False,231.3,False
 2,q045,True,True,True,634.6,True
 2,q046,True,True,False,NOT_FOUND,False
 2,q047,True,True,False,NOT_FOUND,False
@@ -181,7 +181,7 @@ stage,id,answerable,kept,hit,answer,correct
 2,q060,True,True,False,NOT_FOUND,False
 3,q001,False,True,False,241.6,False
 3,q002,True,True,False,NOT_FOUND,False
-3,q003,True,True,False,NOT_FOUND,False
+3,q003,True,True,False,Northgate Robotics,True
 3,q004,True,True,False,NOT_FOUND,False
 3,q005,False,True,False,NOT_FOUND,True
 3,q006,False,True,False,NOT_FOUND,True
@@ -241,8 +241,8 @@ stage,id,answerable,kept,hit,answer,correct
 3,q060,True,True,True,"2,083.1",True
 4,q001,False,False,False,NOT_FOUND,True
 4,q002,True,True,True,1574.7,True
-4,q003,True,True,True,Northgate Robotics Inc.,True
-4,q004,True,True,True,Kestrel Semiconductor Ltd.,True
+4,q003,True,True,True,Northgate Robotics,True
+4,q004,True,True,True,Kestrel Semiconductor,True
 4,q005,False,True,False,NOT_FOUND,True
 4,q006,False,False,False,NOT_FOUND,True
 4,q007,True,True,True,BUY,True
@@ -261,7 +261,7 @@ stage,id,answerable,kept,hit,answer,correct
 4,q020,True,True,True,716.6,True
 4,q021,True,True,True,Northgate Robotics,True
 4,q022,True,True,True,Orchid Bay Hotels Ltd.,True
-4,q023,True,True,True,Sablewood Retail Inc.,True
+4,q023,True,True,True,Sablewood Retail,True
 4,q024,True,True,True,316.2,True
 4,q025,False,True,False,NOT_FOUND,True
 4,q026,True,True,True,446.9,True
@@ -294,7 +294,7 @@ stage,id,answerable,kept,hit,answer,correct
 4,q053,True,True,True,Corvane Pharma Ltd.,True
 4,q054,True,True,True,297.4,True
 4,q055,True,True,True,456.2,True
-4,q056,True,True,True,Kestrel Semiconductor,True
+4,q056,True,True,True,Kestrel Semiconductor Ltd.,True
 4,q057,True,True,True,153.8,True
 4,q058,True,True,True,Corvane Pharma,True
 4,q059,True,True,True,William Lambert,True
@@ -319,7 +319,7 @@ stage,id,answerable,kept,hit,answer,correct
 5,q018,True,True,True,75,True
 5,q019,False,True,False,NOT_FOUND,True
 5,q020,True,True,True,716.6,True
-5,q021,True,True,True,Northgate Robotics Inc.,True
+5,q021,True,True,True,Northgate Robotics,True
 5,q022,True,True,True,Orchid Bay Hotels Ltd.,True
 5,q023,True,True,True,Sablewood Retail Inc.,True
 5,q024,True,True,True,316.2,True
@@ -354,7 +354,7 @@ stage,id,answerable,kept,hit,answer,correct
 5,q053,True,True,True,Corvane Pharma Ltd.,True
 5,q054,True,True,True,297.4,True
 5,q055,True,True,True,456.2,True
-5,q056,True,True,True,Kestrel Semiconductor Ltd.,True
+5,q056,True,True,True,Kestrel Semiconductor,True
 5,q057,True,True,True,153.8,True
 5,q058,True,True,True,Corvane Pharma,True
 5,q059,True,True,True,William Lambert,True
@@ -362,8 +362,8 @@ stage,id,answerable,kept,hit,answer,correct
 6,q001,False,False,False,NOT_FOUND,True
 6,q002,True,True,True,1574.7,True
 6,q003,True,True,True,Northgate Robotics Inc.,True
-6,q004,True,True,True,Kestrel Semiconductor Ltd.,True
-6,q005,False,False,False,NOT_FOUND,True
+6,q004,True,True,True,Kestrel Semiconductor,True
+6,q005,False,True,False,NOT_FOUND,True
 6,q006,False,False,False,NOT_FOUND,True
 6,q007,True,True,True,BUY,True
 6,q008,True,True,True,8.5,True
@@ -377,19 +377,19 @@ stage,id,answerable,kept,hit,answer,correct
 6,q016,True,True,True,1805.4,True
 6,q017,True,True,True,Brightwater Energy Corp.,True
 6,q018,True,True,True,75,True
-6,q019,False,False,False,NOT_FOUND,True
+6,q019,False,True,False,NOT_FOUND,True
 6,q020,True,True,True,716.6,True
 6,q021,True,True,True,Northgate Robotics Inc.,True
 6,q022,True,True,True,Orchid Bay Hotels Ltd.,True
 6,q023,True,True,True,Sablewood Retail Inc.,True
 6,q024,True,True,True,316.2,True
-6,q025,False,False,False,NOT_FOUND,True
+6,q025,False,True,False,NOT_FOUND,True
 6,q026,True,True,True,446.9,True
 6,q027,True,True,True,Memphis,True
-6,q028,False,False,False,NOT_FOUND,True
+6,q028,False,True,False,NOT_FOUND,True
 6,q029,True,True,True,2605.8,True
 6,q030,True,True,True,363.2,True
-6,q031,True,True,True,Brightwater Energy,True
+6,q031,True,True,True,Brightwater Energy Corp.,True
 6,q032,False,False,False,NOT_FOUND,True
 6,q033,False,True,False,NOT_FOUND,True
 6,q034,False,False,False,NOT_FOUND,True
@@ -397,7 +397,7 @@ stage,id,answerable,kept,hit,answer,correct
 6,q036,True,True,True,236.6,True
 6,q037,True,True,True,Northgate Robotics,True
 6,q038,True,True,True,173.9,True
-6,q039,False,False,False,NOT_FOUND,True
+6,q039,False,True,False,NOT_FOUND,True
 6,q040,True,True,True,162.6,True
 6,q041,False,False,False,NOT_FOUND,True
 6,q042,True,True,True,William Petrov,True
@@ -407,7 +407,7 @@ stage,id,answerable,kept,hit,answer,correct
 6,q046,True,True,True,897.8,True
 6,q047,True,True,True,2711.4,True
 6,q048,True,True,True,Thomas Kaur,True
-6,q049,False,False,False,NOT_FOUND,True
+6,q049,False,True,False,NOT_FOUND,True
 6,q050,True,True,True,493.5,True
 6,q051,True,True,True,492.1,True
 6,q052,True,True,True,3175.5,True
@@ -416,6 +416,66 @@ stage,id,answerable,kept,hit,answer,correct
 6,q055,True,True,True,456.2,True
 6,q056,True,True,True,Kestrel Semiconductor Ltd.,True
 6,q057,True,True,True,153.8,True
-6,q058,True,True,True,Corvane Pharma,True
+6,q058,True,True,True,Corvane Pharma Ltd.,True
 6,q059,True,True,True,William Lambert,True
 6,q060,True,True,True,2083.1,True
+7,q001,False,False,False,NOT_FOUND,True
+7,q002,True,True,True,1574.7,True
+7,q003,True,True,True,Northgate Robotics Inc.,True
+7,q004,True,True,True,Kestrel Semiconductor,True
+7,q005,False,False,False,NOT_FOUND,True
+7,q006,False,False,False,NOT_FOUND,True
+7,q007,True,True,True,BUY,True
+7,q008,True,True,True,8.5,True
+7,q009,True,True,True,2390.3,True
+7,q010,True,True,True,Yara Castillo,True
+7,q011,False,False,False,NOT_FOUND,True
+7,q012,True,True,True,838.4,True
+7,q013,True,True,True,Brightwater Energy Corp.,True
+7,q014,True,True,True,Rachel Nyberg,True
+7,q015,True,True,True,Whitlock Byrne LLP,True
+7,q016,True,True,True,1805.4,True
+7,q017,True,True,True,Brightwater Energy Corp.,True
+7,q018,True,True,True,75,True
+7,q019,False,False,False,NOT_FOUND,True
+7,q020,True,True,True,716.6,True
+7,q021,True,True,True,Northgate Robotics Inc.,True
+7,q022,True,True,True,Orchid Bay Hotels Ltd.,True
+7,q023,True,True,True,Sablewood Retail Inc.,True
+7,q024,True,True,True,316.2,True
+7,q025,False,False,False,NOT_FOUND,True
+7,q026,True,True,True,446.9,True
+7,q027,True,True,True,Memphis,True
+7,q028,False,False,False,NOT_FOUND,True
+7,q029,True,True,True,2605.8,True
+7,q030,True,True,True,363.2,True
+7,q031,True,True,True,Brightwater Energy Corp.,True
+7,q032,False,False,False,NOT_FOUND,True
+7,q033,False,False,False,NOT_FOUND,True
+7,q034,False,False,False,NOT_FOUND,True
+7,q035,True,True,True,61.16,True
+7,q036,True,True,True,236.6,True
+7,q037,True,True,True,Northgate Robotics,True
+7,q038,True,True,True,173.9,True
+7,q039,False,False,False,NOT_FOUND,True
+7,q040,True,True,True,162.6,True
+7,q041,False,False,False,NOT_FOUND,True
+7,q042,True,True,True,William Petrov,True
+7,q043,True,True,True,586.6,True
+7,q044,False,False,False,NOT_FOUND,True
+7,q045,True,True,True,634.6,True
+7,q046,True,True,True,897.8,True
+7,q047,True,True,True,2711.4,True
+7,q048,True,True,True,Thomas Kaur,True
+7,q049,False,False,False,NOT_FOUND,True
+7,q050,True,True,True,493.5,True
+7,q051,True,True,True,492.1,True
+7,q052,True,True,True,3175.5,True
+7,q053,True,True,True,Corvane Pharma Ltd.,True
+7,q054,True,True,True,297.4,True
+7,q055,True,True,True,456.2,True
+7,q056,True,True,True,Kestrel Semiconductor Ltd.,True
+7,q057,True,True,True,153.8,True
+7,q058,True,True,True,Corvane Pharma Ltd.,True
+7,q059,True,True,True,William Lambert,True
+7,q060,True,True,True,2083.1,True

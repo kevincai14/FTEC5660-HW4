@@ -15,7 +15,7 @@ def evaluate(folder=Path("public_test")):
     splitter = RecursiveCharacterTextSplitter()
     rows = []
     answers = {}
-    for stage in range(7):
+    for stage in range(8):
         chunks = []
         for name, html in sorted(corpus.items()):
             if stage >= 2:
@@ -33,7 +33,7 @@ def evaluate(folder=Path("public_test")):
         keys = {}
         for qid, question in questions.items():
             if stage >= 4:
-                found = h.ranked(index, question, abstain=stage == 6, boost_rows=stage >= 5)
+                found = h.ranked(index, question, abstain=stage == 7, boost_rows=stage >= 6, balance=stage >= 5)
             else:
                 scores = index[1].get_scores(tokenize(question))
                 found = [chunks[i] for i in sorted(range(len(scores)), key=scores.__getitem__, reverse=True)[:5]]

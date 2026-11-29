@@ -51,10 +51,23 @@ def table_to_text(table_html: str) -> str:
     return "\n".join(lines)
 
 
+COMPANY_NAMES = set()
+BROKER_NAMES = set()
+
+
+def document_type(text):
+    if re.search(r"\b(?:earnings(?: conference)?|conference) call\b", text, re.I):
+        return "earnings_call"
+    if re.search(r"\bratings?\b|target price|price target|forecasts?|results review|broker|equity research", text, re.I):
+        return "research_report"
+    if re.search(r"estimat", text, re.I) and re.search(r"analyst|research|publish|project|securities", text, re.I):
+        return "research_report"
+    return "annual_report"
+
+
 def metadata(name, soup):
     title = soup.title.get_text(" ", strip=True)
-    kind = "research_report" if "results review" in title.lower() else (
-        "earnings_call" if "earnings call" in title.lower() else "annual_report")
+    kind = document_type(title)
     company = soup.h1.get_text(" ", strip=True).split("(")[0].strip()
     year = int(re.search(r"(?:FY)?(20\d{2})", title)[1])
     return dict(source=name, company=company, fiscal_year=year, doc_type=kind)
@@ -63,6 +76,10 @@ def metadata(name, soup):
 def chunk_document(file_name: str, html: str) -> list[Document]:
     soup = BeautifulSoup(html, "html.parser")
     meta = metadata(file_name, soup)
+    COMPANY_NAMES.add(company_key(meta["company"]))
+    broker = soup.select_one(".broker")
+    if broker:
+        BROKER_NAMES.add(company_key(broker.get_text(" ", strip=True).split("|")[0]))
     chunks = []
     heading = ""
     for node in soup.body.select("h1,h2,h3,p,li,table"):
@@ -85,34 +102,51 @@ def chunk_document(file_name: str, html: str) -> list[Document]:
 
 
 def parse_query(question: str) -> dict:
-    year = re.search(r"(?:FY)?\b(20\d{2})\b|FY(20\d{2})", question, re.I)
-    kind = "earnings_call" if re.search(r"earnings call|conference call", question, re.I) else (
-        "research_report" if re.search(r"\bratings?\b|target price|forecast|results review|broker", question, re.I)
-        else "annual_report")
-    # Capitalised noun phrases following grammatical cues also capture unseen companies.
-    name = r"([A-Z][\w&.-]*(?:\s+[A-Z][\w&.-]*)*)"
+    year = re.search(r"(?:\bFY\s*|\b)(20\d{2})\b", question, re.I)
+    kind = document_type(question)
+    # Use grammatical spans before dictionary matching so an unknown subsidiary
+    # sharing a prefix with a known company keeps its full name.
+    word = r"[A-Z][\w&.-]*"
+    name = rf"{word}(?:\s+{word})*"
+    pairs = re.search(rf"(?:[,:]\s*|\b(?:[Cc]ompare|[Bb]etween|[Oo]f)\s+)({name})\s+(?:or|and)\s+({name})", question)
     companies = []
-    if ":" in question and " or " in question:
-        companies = [s.strip(" ?.") for s in question.split(":")[-1].split(" or ")]
+    if pairs and (question[pairs.start()] != "," or " or " in pairs[0]):
+        companies = list(pairs.groups())
     else:
-        for pattern in [r"\b" + name + r"['’](?:s\b|\s)", r"(?:forecast for|give)\s+" + name, r"(?:did|is|does)\s+" + name]:
-            match = re.search(pattern, question)
-            if match:
-                companies = [match[1]]
+        cues = [rf"\b({name})['’](?:s\b|\s)", rf"\b(?:give|for|of|to|did|is|does|at)\s+({name})"]
+        for pattern in cues:
+            for match in re.finditer(pattern, question):
+                candidate = match[1]
+                key = company_key(candidate)
+                if key in BROKER_NAMES or re.match(r"^(?:FY\d|USD\b|December\b)", candidate):
+                    continue
+                if key in COMPANY_NAMES or not companies:
+                    companies = [candidate]
+        # Handles unfamiliar wording and case variants. Keep longer grammatical
+        # names intact when a known company is only their prefix.
+        if not companies or company_key(companies[0]) not in COMPANY_NAMES:
+            for key in sorted(COMPANY_NAMES, key=len, reverse=True):
+                match = re.search(r"\b" + re.escape(key) + r"\b", question, re.I)
+                if not match or (companies and key in company_key(companies[0])):
+                    continue
+                if re.match(r"\s+[A-Z][a-z]", question[match.end():]):
+                    continue
+                companies = [match[0]]
                 break
-    return dict(companies=companies, fiscal_year=int(next(g for g in year.groups() if g)) if year else None,
-                doc_type=kind)
+    return dict(companies=companies, fiscal_year=int(year[1]) if year else None, doc_type=kind)
 
 
 def tokens(text):
-    return [w.rstrip("s") for w in re.findall(r"[a-z0-9]+", text.lower())]
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    return [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")) else w
+            for w in words]
 
 
 def build_index(chunks):
     return chunks, BM25Okapi([tokens(c.page_content) for c in chunks])
 
 
-def ranked(index, question, abstain=True, boost_rows=True):
+def ranked(index, question, abstain=True, boost_rows=True, balance=True):
     chunks, bm25 = index
     query = parse_query(question)
     year = query["fiscal_year"]
@@ -120,6 +154,8 @@ def ranked(index, question, abstain=True, boost_rows=True):
     for name in query["companies"]:
         topic = topic.replace(name, "")
     topic = re.sub(r"headquartered", "headquarters", topic, flags=re.I)
+    for acronym, role in (("CFO", "chief financial officer"), ("CEO", "chief executive officer")):
+        topic = re.sub(r"\b" + acronym + r"\b", role, topic, flags=re.I)
     scores = bm25.get_scores(tokens(topic))
     groups = []
     for name in query["companies"]:
@@ -144,9 +180,18 @@ def ranked(index, question, abstain=True, boost_rows=True):
                               "a an and which has had company hold held more higher generate earn spend single "
                               "report million USD percent FY end who is as by give set shares 12 month s audited firm city"))
             words = {w for w in tokens(topic) if w not in stop and not re.search(r"\d", w)}
-            if len(words - vocab) >= 1:
+            if len(words - vocab) >= 2 or (words - vocab and len(words & vocab) <= 1):
                 return []
-        groups.append(pool[:5])
+            # A qualified metric (e.g. a concentration or rate) needs local evidence.
+            qualifier = re.search(r"\b(?:largest|major|single|top)\s+(?:single\s+)?(\w+)|\b(\w+)\s+(rate|ratio|margin)\b", topic, re.I)
+            if qualifier:
+                terms = set(tokens(qualifier[0])) - {"single"}
+                if not any(terms <= set(tokens(chunks[i].page_content)) for i in pool):
+                    return []
+        groups.append(pool[:MAX_RETRIEVED])
+    if not balance:
+        candidates = [i for group in groups for i in group]
+        return [chunks[i] for i in sorted(candidates, key=lambda i: scores[i], reverse=True)[:MAX_RETRIEVED]]
     ordered = [i for group in zip_longest(*groups) for i in group if i is not None]
     return [chunks[i] for i in ordered[:MAX_RETRIEVED]]
 
