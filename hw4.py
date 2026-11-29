@@ -34,53 +34,126 @@ load_dotenv()
 # =============================================================================
 
 
-def table_to_text(table_html: str) -> str:
-    """Task 1.1: turn one HTML <table> into text that keeps every value with its row and its column.
+from bs4 import BeautifulSoup
+from rank_bm25 import BM25Okapi
+from itertools import zip_longest
 
-    Put each value on a line (at most 400 characters) together with its row label and its column
-    header, e.g. "Revenue | 2025: 2,710.4 | 2024: 2,629.1", one table row per line, keep the text of
-    every cell unchanged, and include the caption (it holds the unit) in the output. Do not call the
-    LLM here.
-    """
-    ### YOUR CODE HERE
-    return ""
+
+def table_to_text(table_html: str) -> str:
+    table = BeautifulSoup(table_html, "html.parser")
+    rows = [[c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
+            for row in table.select("tr")]
+    caption = table.find("caption")
+    lines = [caption.get_text(" ", strip=True)] if caption else []
+    for row in rows[1:]:
+        if row:
+            lines.append(" | ".join([row[0]] + [f"{h}: {v}" for h, v in zip(rows[0][1:], row[1:])]))
+    return "\n".join(lines)
+
+
+def metadata(name, soup):
+    title = soup.title.get_text(" ", strip=True)
+    kind = "research_report" if "results review" in title.lower() else (
+        "earnings_call" if "earnings call" in title.lower() else "annual_report")
+    company = soup.h1.get_text(" ", strip=True).split("(")[0].strip()
+    year = int(re.search(r"(?:FY)?(20\d{2})", title)[1])
+    return dict(source=name, company=company, fiscal_year=year, doc_type=kind)
 
 
 def chunk_document(file_name: str, html: str) -> list[Document]:
-    """Task 1.2: split one document into chunks of at most MAX_CHUNK_CHARS characters.
-
-    Every chunk needs the metadata "source" (= file_name), "company", "fiscal_year" (an int) and
-    "doc_type" (one of DOC_TYPES). Do not call the LLM here.
-    """
-    ### YOUR CODE HERE
-    return []
+    soup = BeautifulSoup(html, "html.parser")
+    meta = metadata(file_name, soup)
+    chunks = []
+    heading = ""
+    for node in soup.body.select("h1,h2,h3,p,li,table"):
+        if node.find_parent(["table", "li", "nav"]):
+            continue
+        content = node.get_text(" ", strip=True)
+        if node.name in ("h1", "h2", "h3"):
+            heading = content
+        if node.name == "table":
+            lines = table_to_text(str(node)).splitlines()
+            blocks = [lines[0] + "\n" + row for row in lines[1:]] if lines else []
+        else:
+            blocks = [content]
+        prefix = f"{meta['company']} | {heading[:180]}\n"
+        width = MAX_CHUNK_CHARS - len(prefix)
+        for block in blocks:
+            for offset in range(0, len(block), width):
+                chunks.append(Document(page_content=prefix + block[offset:offset+width], metadata=meta))
+    return chunks
 
 
 def parse_query(question: str) -> dict:
-    """Task 2.2: {"companies": [names], "fiscal_year": int or None, "doc_type": one of DOC_TYPES}.
+    year = re.search(r"(?:FY)?\b(20\d{2})\b|FY(20\d{2})", question, re.I)
+    kind = "earnings_call" if re.search(r"earnings call|conference call", question, re.I) else (
+        "research_report" if re.search(r"\bratings?\b|target price|forecast|results review|broker", question, re.I)
+        else "annual_report")
+    # Capitalised noun phrases following grammatical cues also capture unseen companies.
+    name = r"([A-Z][\w&.-]*(?:\s+[A-Z][\w&.-]*)*)"
+    companies = []
+    if ":" in question and " or " in question:
+        companies = [s.strip(" ?.") for s in question.split(":")[-1].split(" or ")]
+    else:
+        for pattern in [r"\b" + name + r"['’](?:s\b|\s)", r"(?:forecast for|give)\s+" + name, r"(?:did|is|does)\s+" + name]:
+            match = re.search(pattern, question)
+            if match:
+                companies = [match[1]]
+                break
+    return dict(companies=companies, fiscal_year=int(next(g for g in year.groups() if g)) if year else None,
+                doc_type=kind)
 
-    The rules for each field are under Task 2.2 in the handout. You may use make_llm() here.
-    """
-    ### YOUR CODE HERE
-    return {}
+
+def tokens(text):
+    return [w.rstrip("s") for w in re.findall(r"[a-z0-9]+", text.lower())]
 
 
-def build_index(chunks: list[Document]) -> Any:
-    """Task 2: index the chunks of the whole corpus (the output of chunk_document), once per run.
-
-    Return anything retrieve() needs: a BM25 or TF-IDF index, the chunks grouped by metadata, ...
-    """
-    ### YOUR CODE HERE
-    return None
+def build_index(chunks):
+    return chunks, BM25Okapi([tokens(c.page_content) for c in chunks])
 
 
-def retrieve(index: Any, question: str) -> list[Document]:
-    """Tasks 2 and 3: at most MAX_RETRIEVED of the chunks given to build_index, best first.
+def ranked(index, question, abstain=True, boost_rows=True):
+    chunks, bm25 = index
+    query = parse_query(question)
+    year = query["fiscal_year"]
+    topic = question
+    for name in query["companies"]:
+        topic = topic.replace(name, "")
+    topic = re.sub(r"headquartered", "headquarters", topic, flags=re.I)
+    scores = bm25.get_scores(tokens(topic))
+    groups = []
+    for name in query["companies"]:
+        pool = [i for i, c in enumerate(chunks) if company_key(c.metadata["company"]) == company_key(name)
+                and c.metadata["doc_type"] == query["doc_type"]]
+        if year:
+            current = [i for i in pool if chunks[i].metadata["fiscal_year"] == year]
+            pool = current or [i for i in pool if str(year) in chunks[i].page_content]
+        if not pool:
+            return []
+        def score(i):
+            body = chunks[i].page_content.split("\n", 1)[-1]
+            row = body.split("\n")[-1].split(" | ")[0].lower()
+            bonus = 0
+            if boost_rows and " | " in body and row and row in topic.lower():
+                bonus = 10 + len(row.split())
+            return scores[i] + bonus
+        pool.sort(key=score, reverse=True)
+        if abstain and query["doc_type"] == "annual_report":
+            vocab = set(tokens(" ".join(chunks[i].page_content for i in pool)))
+            stop = set(tokens("What was were how much many did does do the value of at on in its from for to "
+                              "a an and which has had company hold held more higher generate earn spend single "
+                              "report million USD percent FY end who is as by give set shares 12 month s audited firm city"))
+            words = {w for w in tokens(topic) if w not in stop and not re.search(r"\d", w)}
+            if len(words - vocab) >= 1:
+                return []
+        groups.append(pool[:5])
+    ordered = [i for group in zip_longest(*groups) for i in group if i is not None]
+    return [chunks[i] for i in ordered[:MAX_RETRIEVED]]
 
-    Return [] when the corpus cannot answer the question: the generator then answers NOT_FOUND.
-    """
-    ### YOUR CODE HERE
-    return []
+
+def retrieve(index, question):
+    return ranked(index, question)
+
 
 
 # =============================================================================
